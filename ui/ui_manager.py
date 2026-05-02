@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pygame
 import math
 from config.settings import (
-    SCREEN_WIDTH, SCREEN_HEIGHT, BOARD_SIZE, BOARD_MARGIN,
+    SCREEN_WIDTH, SCREEN_HEIGHT, BOARD_SIZE, BOARD_MARGIN, DICE_SIZE,
     WHITE, BLACK, RED, GREEN, BLUE, YELLOW, GRAY, LIGHT_GRAY, DARK_GRAY,
     FONT_SIZE_SMALL, FONT_SIZE_MEDIUM, FONT_SIZE_LARGE, FONT_SIZE_XLARGE,
     GAME_STATE_MENU, GAME_STATE_PLAYING, GAME_STATE_ROLLING,

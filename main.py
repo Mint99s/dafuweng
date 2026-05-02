@@ -7,6 +7,29 @@
 
 import sys
 import os
+import io
+
+# 解决Windows控制台乱码问题
+if sys.platform == 'win32':
+    # 设置环境变量
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
+    
+    # 尝试设置控制台编码
+    try:
+        import subprocess
+        subprocess.run(['chcp', '65001'], shell=True, capture_output=True)
+    except:
+        pass
+    
+    # 使用更安全的方式包装stdout/stderr
+    try:
+        # 检查stdout是否已经是TextIOWrapper
+        if hasattr(sys.stdout, 'buffer'):
+            # 重新包装stdout以支持UTF-8
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
+    except:
+        pass
 
 # 确保能找到模块
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

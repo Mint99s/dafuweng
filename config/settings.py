@@ -125,23 +125,63 @@ def init_pygame():
 
 def get_font(size):
     """获取字体"""
-    # 尝试使用系统中文字体
-    font_names = [
-        "msyh",      # 微软雅黑
-        "simhei",    # 黑体
-        "simsun",    # 宋体
-        "arial",
-        None
+    # 优先尝试Windows系统中文字体
+    windows_fonts = [
+        "microsoftyahei",    # 微软雅黑
+        "msyh",              # 微软雅黑(短名)
+        "simhei",            # 黑体
+        "simsun",            # 宋体
+        "kaiti",             # 楷体
+        "fangsong",          # 仿宋
     ]
     
-    for name in font_names:
+    # 尝试其他系统的中文字体
+    other_fonts = [
+        "wqy-microhei",      # 文泉驿微米黑(Linux)
+        "wqy-zenhei",        # 文泉驿正黑(Linux)
+        "notosanscjkc",      # Noto Sans CJK
+        "notosanscjksc",     # Noto Sans CJK SC
+        "pingfangsc",        # 苹方(Mac)
+        "hiraginosansgb",    # 冬青黑体(Mac)
+        "stheitisc",         # 华文黑体(Mac)
+    ]
+    
+    # 英文字体备选
+    english_fonts = [
+        "arial",
+        "dejavusans",
+        "freesans",
+        "liberationsans",
+    ]
+    
+    # 尝试查找系统字体
+    for font_name in windows_fonts + other_fonts + english_fonts:
         try:
-            if name:
-                font = pygame.font.SysFont(name, size)
-            else:
-                font = pygame.font.Font(None, size)
-            return font
+            # 使用SysFont尝试加载
+            font = pygame.font.SysFont(font_name, size)
+            if font:
+                # 测试是否能渲染中文字符
+                test_surface = font.render("测试", True, BLACK)
+                if test_surface:
+                    return font
         except:
             continue
     
-    return pygame.font.Font(None, size)
+    # 尝试使用match_font查找中文字体
+    try:
+        font_path = pygame.font.match_font("microsoftyahei")
+        if font_path:
+            font = pygame.font.Font(font_path, size)
+            return font
+    except:
+        pass
+    
+    # 最后尝试使用默认字体
+    try:
+        font = pygame.font.Font(None, size)
+        return font
+    except:
+        pass
+    
+    # 终极备选：创建一个简单的字体
+    return pygame.font.SysFont(None, size)
