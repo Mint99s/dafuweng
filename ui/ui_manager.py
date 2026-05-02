@@ -316,11 +316,15 @@ class UIManager:
         # 游戏引用
         self.game_engine = None
         
-        # 棋盘位置
+        # 棋盘位置（左上对齐，给右侧留出空间）
         self.board_x = BOARD_MARGIN
-        self.board_y = (SCREEN_HEIGHT - BOARD_SIZE) // 2
+        self.board_y = BOARD_MARGIN
         self.board_width = BOARD_SIZE
         self.board_height = BOARD_SIZE
+        
+        # 右侧区域布局参数
+        self.right_panel_x = BOARD_MARGIN + BOARD_SIZE + 30
+        self.right_panel_width = SCREEN_WIDTH - self.right_panel_x - 20
         
         # 创建UI元素
         self._create_ui_elements()
@@ -352,52 +356,68 @@ class UIManager:
         
         self.buttons.extend([self.btn_start_game, self.btn_quit])
         
-        # 游戏界面按钮
-        game_btn_width = 150
+        # 游戏界面按钮（右侧区域布局）
+        game_btn_width = 140
         game_btn_height = 40
-        game_btn_x = SCREEN_WIDTH - game_btn_width - 20
+        
+        # 骰子位置（右侧区域顶部居中）
+        self.dice_x = self.right_panel_x + (self.right_panel_width - DICE_SIZE * 2 - 20) // 2
+        self.dice_y = 40
+        
+        # 按钮起始Y位置（骰子下方）
+        button_start_y = self.dice_y + DICE_SIZE + 30
+        
+        # 按钮X位置（右侧区域居中）
+        button_x = self.right_panel_x + (self.right_panel_width - game_btn_width) // 2
         
         self.btn_roll_dice = Button(
-            game_btn_x, 100, game_btn_width, game_btn_height,
+            button_x, button_start_y, game_btn_width, game_btn_height,
             "掷骰子", self._on_roll_dice, self.font_medium
         )
         
+        # 购买按钮（在掷骰子按钮下方）
         self.btn_buy_yes = Button(
-            game_btn_x, 200, game_btn_width, game_btn_height,
+            button_x, button_start_y + 60, game_btn_width, game_btn_height,
             "购买", self._on_buy_yes, self.font_medium,
             bg_color=GREEN
         )
         
         self.btn_buy_no = Button(
-            game_btn_x, 260, game_btn_width, game_btn_height,
+            button_x, button_start_y + 110, game_btn_width, game_btn_height,
             "放弃", self._on_buy_no, self.font_medium,
             bg_color=RED
         )
         
+        # 监狱相关按钮（与购买按钮同位置，会根据状态切换显示）
         self.btn_use_jail_card = Button(
-            game_btn_x, 200, game_btn_width, game_btn_height,
+            button_x, button_start_y + 60, game_btn_width, game_btn_height,
             "使用出狱卡", self._on_use_jail_card, self.font_medium
         )
         
         self.btn_pay_bail = Button(
-            game_btn_x, 260, game_btn_width, game_btn_height,
+            button_x, button_start_y + 110, game_btn_width, game_btn_height,
             "支付保释金", self._on_pay_bail, self.font_medium
         )
         
         self.btn_roll_jail = Button(
-            game_btn_x, 320, game_btn_width, game_btn_height,
+            button_x, button_start_y + 160, game_btn_width, game_btn_height,
             "掷骰子尝试", self._on_roll_jail, self.font_medium
         )
         
         self.btn_next_turn = Button(
-            game_btn_x, 380, game_btn_width, game_btn_height,
+            button_x, button_start_y + 60, game_btn_width, game_btn_height,
             "下一回合", self._on_next_turn, self.font_medium
         )
         
+        # 返回菜单按钮（右下角）
         self.btn_menu = Button(
-            game_btn_x, SCREEN_HEIGHT - 60, game_btn_width, game_btn_height,
+            button_x, SCREEN_HEIGHT - 60, game_btn_width, game_btn_height,
             "返回菜单", self._on_menu, self.font_medium
         )
+        
+        # 信息面板位置（按钮下方）
+        self.info_panel_y = button_start_y + 220
+        self.info_panel_height = SCREEN_HEIGHT - self.info_panel_y - 80
         
         # 游戏结束按钮
         self.btn_play_again = Button(
@@ -540,6 +560,7 @@ class UIManager:
         
         elif game_state == GAME_STATE_ROLLING:
             self._hide_game_buttons()
+            self._hide_main_menu_buttons()
             self.btn_menu.show()
             
             if current_player and not current_player.is_ai:
@@ -562,6 +583,7 @@ class UIManager:
         
         elif game_state == GAME_STATE_ACTION:
             self._hide_game_buttons()
+            self._hide_main_menu_buttons()
             self.btn_menu.show()
             
             action = self.game_engine.current_action
@@ -573,10 +595,12 @@ class UIManager:
         
         elif game_state == GAME_STATE_MOVING:
             self._hide_game_buttons()
+            self._hide_main_menu_buttons()
             self.btn_menu.show()
         
         elif game_state == GAME_STATE_PLAYING:
             self._hide_game_buttons()
+            self._hide_main_menu_buttons()
             self.btn_menu.show()
     
     def draw(self):
@@ -737,9 +761,9 @@ class UIManager:
         
         dice = self.game_engine.dice
         
-        # 骰子位置（右侧面板区域）
-        dice_x = SCREEN_WIDTH - 180
-        dice_y = 50
+        # 使用新的布局位置
+        dice_x = self.dice_x
+        dice_y = self.dice_y
         
         # 设置骰子位置
         dice.set_position(dice_x, dice_y, dice_x + DICE_SIZE + 20, dice_y)
@@ -754,20 +778,23 @@ class UIManager:
                 total_text += " (双骰!)"
             
             text_surface = self.font_medium.render(total_text, True, BLACK)
-            text_x = dice_x
-            text_y = dice_y + DICE_SIZE + 10
-            self.screen.blit(text_surface, (text_x, text_y))
+            # 文字居中显示在骰子下方
+            text_rect = text_surface.get_rect(
+                center=(self.right_panel_x + self.right_panel_width // 2, 
+                        dice_y + DICE_SIZE + 15)
+            )
+            self.screen.blit(text_surface, text_rect)
     
     def _draw_info_panel(self):
         """绘制信息面板"""
         if not self.game_engine:
             return
         
-        # 面板位置
-        panel_x = SCREEN_WIDTH - 220
-        panel_y = 150
-        panel_width = 200
-        panel_height = 400
+        # 使用新的布局参数
+        panel_x = self.right_panel_x
+        panel_y = self.info_panel_y
+        panel_width = self.right_panel_width
+        panel_height = self.info_panel_height
         
         # 绘制面板背景
         pygame.draw.rect(self.screen, LIGHT_GRAY, 
@@ -780,17 +807,35 @@ class UIManager:
         title_rect = title_surface.get_rect(center=(panel_x + panel_width // 2, panel_y + 20))
         self.screen.blit(title_surface, title_rect)
         
+        # 计算每个玩家信息区域的高度
+        num_players = len(self.game_engine.players)
+        if num_players > 0:
+            player_area_height = (panel_height - 60) // num_players
+            # 确保最小高度
+            player_area_height = max(player_area_height, 70)
+        
         # 绘制每个玩家信息
-        y_offset = 60
+        y_offset = 50
         for player in self.game_engine.players:
-            if y_offset + 60 > panel_y + panel_height:
+            # 检查是否超出面板
+            if y_offset + player_area_height > panel_y + panel_height:
                 break
             
-            # 玩家背景
-            bg_color = player.color + (50,) if player == self.game_engine.get_current_player() else (200, 200, 200)
+            # 当前玩家高亮背景
+            if player == self.game_engine.get_current_player():
+                # 绘制高亮背景
+                highlight_rect = pygame.Rect(
+                    panel_x + 5, y_offset - 5, 
+                    panel_width - 10, player_area_height
+                )
+                # 使用玩家颜色的透明版本
+                s = pygame.Surface((highlight_rect.width, highlight_rect.height), pygame.SRCALPHA)
+                s.fill((*player.color, 60))
+                self.screen.blit(s, (highlight_rect.x, highlight_rect.y))
+                pygame.draw.rect(self.screen, player.color, highlight_rect, 2)
             
             # 绘制玩家颜色条
-            color_bar_height = 5
+            color_bar_height = 6
             pygame.draw.rect(self.screen, player.color,
                             (panel_x + 10, y_offset, panel_width - 20, color_bar_height))
             
@@ -802,32 +847,33 @@ class UIManager:
                 name_text += " [破产]"
             
             name_surface = self.font_small.render(name_text, True, BLACK)
-            self.screen.blit(name_surface, (panel_x + 15, y_offset + 10))
+            self.screen.blit(name_surface, (panel_x + 15, y_offset + 12))
             
             # 金币
             money_text = f"金币: {player.money}"
-            money_surface = self.font_small.render(money_text, True, (0, 100, 0))
-            self.screen.blit(money_surface, (panel_x + 15, y_offset + 28))
+            money_surface = self.font_small.render(money_text, True, (0, 120, 0))
+            self.screen.blit(money_surface, (panel_x + 15, y_offset + 30))
             
             # 地产数量
             prop_text = f"地产: {len(player.properties)}"
             prop_surface = self.font_small.render(prop_text, True, (100, 0, 100))
-            self.screen.blit(prop_surface, (panel_x + 100, y_offset + 28))
+            self.screen.blit(prop_surface, (panel_x + panel_width // 2, y_offset + 30))
             
             # 监狱状态
             if player.in_jail:
-                jail_text = f"监狱: {player.jail_turns + 1}/{3}"
+                jail_text = f"监狱: {player.jail_turns + 1}/3"
                 jail_surface = self.font_small.render(jail_text, True, RED)
-                self.screen.blit(jail_surface, (panel_x + 15, y_offset + 44))
+                self.screen.blit(jail_surface, (panel_x + 15, y_offset + 48))
             
-            y_offset += 65
+            y_offset += player_area_height
         
         # 回合信息
         turn_text = f"回合: {self.game_engine.turn_number}"
         turn_surface = self.font_medium.render(turn_text, True, BLACK)
-        turn_x = panel_x + 10
-        turn_y = panel_y + panel_height - 40
-        self.screen.blit(turn_surface, (turn_x, turn_y))
+        turn_rect = turn_surface.get_rect(
+            center=(panel_x + panel_width // 2, panel_y + panel_height - 25)
+        )
+        self.screen.blit(turn_surface, turn_rect)
     
     def _draw_game_message(self):
         """绘制游戏消息"""
@@ -837,23 +883,78 @@ class UIManager:
         message = self.game_engine.action_message
         
         if message:
-            # 消息面板
+            # 消息面板（放在棋盘下方，右侧区域也可以利用）
             panel_x = self.board_x
-            panel_y = self.board_y + self.board_height + 20
-            panel_width = self.board_width
-            panel_height = 60
+            panel_y = self.board_y + self.board_height + 10
+            panel_width = SCREEN_WIDTH - panel_x - 20  # 用满剩余宽度
+            panel_height = 50
             
-            pygame.draw.rect(self.screen, (230, 230, 255),
+            # 确保不超出屏幕
+            if panel_y + panel_height > SCREEN_HEIGHT - 5:
+                panel_y = SCREEN_HEIGHT - panel_height - 5
+            
+            pygame.draw.rect(self.screen, (235, 235, 255),
                             (panel_x, panel_y, panel_width, panel_height))
             pygame.draw.rect(self.screen, (100, 100, 200),
                             (panel_x, panel_y, panel_width, panel_height), 2)
             
-            # 绘制消息文字
-            text_surface = self.font_medium.render(message, True, (50, 50, 100))
-            text_rect = text_surface.get_rect(
-                center=(panel_x + panel_width // 2, panel_y + panel_height // 2)
+            # 绘制消息文字（支持自动换行）
+            self._draw_wrapped_text(
+                message, 
+                panel_x + 10, 
+                panel_y + 10, 
+                panel_width - 20,
+                panel_height - 20,
+                self.font_medium,
+                (50, 50, 100)
             )
-            self.screen.blit(text_surface, text_rect)
+    
+    def _draw_wrapped_text(self, text, x, y, max_width, max_height, font, color):
+        """
+        绘制自动换行的文字
+        
+        Args:
+            text: 文字内容
+            x: 起始X坐标
+            y: 起始Y坐标
+            max_width: 最大宽度
+            max_height: 最大高度
+            font: 字体
+            color: 颜色
+        """
+        words = text.split(' ')
+        lines = []
+        current_line = ""
+        
+        for word in words:
+            # 测试当前行加上这个词是否超出宽度
+            test_line = current_line + " " + word if current_line else word
+            test_surface = font.render(test_line, True, color)
+            
+            if test_surface.get_width() <= max_width:
+                current_line = test_line
+            else:
+                if current_line:
+                    lines.append(current_line)
+                current_line = word
+        
+        # 添加最后一行
+        if current_line:
+            lines.append(current_line)
+        
+        # 计算行高
+        line_height = font.get_linesize()
+        
+        # 垂直居中
+        total_height = len(lines) * line_height
+        start_y = y + (max_height - total_height) // 2
+        
+        # 绘制每一行
+        for i, line in enumerate(lines):
+            text_surface = font.render(line, True, color)
+            # 水平居中
+            text_x = x + (max_width - text_surface.get_width()) // 2
+            self.screen.blit(text_surface, (text_x, start_y + i * line_height))
     
     def _draw_game_over_screen(self):
         """绘制游戏结束界面"""

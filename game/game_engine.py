@@ -716,6 +716,10 @@ class GameEngine:
             if self.dice.update_animation():
                 # 骰子动画结束
                 self.is_animating = False
+                
+                # 处理骰子结果
+                value1, value2, is_double = self.dice.value1, self.dice.value2, self.dice.is_double
+                self.process_dice_roll(value1, value2, is_double)
                 return True
         
         # 更新移动动画
